@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuestionario de Compiladores</title>
+    <!-- Incluyendo Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Usando la fuente Inter, preferida por Tailwind */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Estilo personalizado para la opción seleccionada */
+        .option-selected {
+            background-color: #dbeafe; /* Tailwind: bg-blue-100 */
+            border-color: #3b82f6; /* Tailwind: border-blue-500 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl">
+        
+        <!-- Contenedor del Cuestionario -->
+        <div id="quiz-container" class="p-6 md:p-10">
+            <div class="mb-6">
+                <p id="progress-text" class="text-sm font-medium text-gray-500 text-center mb-2">Pregunta 1 de 29</p>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full" style="width: 3.4%"></div>
+                </div>
+            </div>
+
+            <h2 id="question-text" class="text-2xl font-bold text-gray-900 mb-8" style="min-height: 100px;">
+                Cargando pregunta...
+            </h2>
+
+            <div id="options-container" class="space-y-4 mb-8">
+                <!-- Las opciones se generarán con JavaScript -->
+            </div>
+
+            <div class="flex space-x-4 mt-8">
+                <button id="prev-btn" class="w-1/2 bg-gray-600 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-all duration-150">
+                    Anterior
+                </button>
+                <button id="next-btn" class="w-1/2 bg-blue-600 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-150 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                    Siguiente
+                </button>
+            </div>
+        </div>
+
+        <!-- Contenedor de Resultados -->
+        <div id="results-container" class="p-6 md:p-10 text-center hidden">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">¡Cuestionario Completo!</h2>
+            
+            <div class_id="score-circle" class="my-8">
+                <p class="text-lg text-gray-600">Tu puntuación final es:</p>
+                <p id="score-text" class="text-6xl font-extrabold text-blue-600 my-2">10 / 29</p>
+            </div>
+
+            <button id="restart-btn" class="w-full max-w-xs mx-auto bg-green-600 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-150">
+                Reiniciar Cuestionario
+            </button>
+
+            <!-- Contenedor de Revisión -->
+            <div class="mt-10 pt-6 border-t border-gray-200">
+                <h3 class="text-2xl font-bold text-gray-900 mb-6 text-left">Revisión de Respuestas</h3>
+                <div id="review-container" class="space-y-4 text-left max-h-[400px] overflow-y-auto pr-2">
+                    <!-- La revisión se generará con JavaScript -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. DATOS DEL CUESTIONARIO ---
+        // Extraído del PDF proporcionado
+        const quizData = [
+            { question: '¿Qué fase detecta errores como "variable no declarada"?', options: ['Análisis léxico', 'Optimización', 'Análisis sintáctico', 'Análisis semántico'], correct: 3 }, // 1.d
+            { question: '¿Qué tipo de gramática se usa en el análisis sintáctico descendente?', options: ['Gramática no estructurada', 'Gramática regular', 'Gramática sensible al contexto', 'Gramática libre de contexto'], correct: 3 }, // 2.d
+            { question: 'El archivo lexer.xhtml del proyecto se utiliza para...', options: ['Editar la tabla de símbolos', 'Definir dependencias Maven', 'Compilar el código en máquina', 'Mostrar los tokens generados y errores léxicos'], correct: 3 }, // 3.d
+            { question: '¿Qué elemento se usa para representar variables y su tipo dentro del compilador?', options: ['Símbolo', 'Token', 'Tripleta', 'NodoAST'], correct: 0 }, // 4.a
+            { question: '¿Qué tecnología se utiliza para la interfaz gráfica web del compilador?', options: ['PrimeFaces sobre JSF', 'ReactJS', 'Swing', 'JavaFX'], correct: 0 }, // 5.a
+            { question: '¿Qué función cumple el analizador léxico (Lexer)?', options: ['Generar el árbol sintáctico', 'Traducir código a ensamblador', 'Detectar y clasificar los tokens del código fuente', 'Comprobar tipos de datos'], correct: 2 }, // 6.c
+            { question: 'El conjunto de todas las posibles cadenas válidas de un lenguaje se denomina...', options: ['Tabla semántica', 'Espacio de estados', 'Lenguaje formal', 'Árbol de derivación'], correct: 2 }, // 7.c
+            { question: '¿Qué método de la clase Lexer devuelve la lista de tokens?', options: ['analizar(String codigoFuente)', 'parsear()', 'evaluar()', 'tokenizar()'], correct: 0 }, // 8.a
+            { question: 'En el compilador didáctico modular, cada fase es un paquete independiente para...', options: ['Aumentar la complejidad del código', 'Eliminar la interfaz gráfica', 'Favorecer la extensibilidad y la enseñanza modular', 'Reducir la velocidad de ejecución'], correct: 2 }, // 9.c
+            { question: '¿Qué representa un token en el análisis léxico?', options: ['Un operador binario', 'Un nodo del árbol', 'Un símbolo no terminal', 'Una unidad léxica con tipo y valor'], correct: 3 }, // 10.d
+            { question: '¿Qué archivo define las dependencias del proyecto Maven?', options: ['faces-config.xml', 'Layout.xhtml', 'web.xml', 'pom.xml'], correct: 3 }, // 11.d
+            { question: '¿Qué relación existe entre autómatas y compiladores?', options: ['Ninguna relación directa', 'Los analizadores semánticos usan autómatas deterministas', 'Los optimizadores usan gramáticas regulares', 'Los analizadores léxicos se basan en autómatas finitos'], correct: 3 }, // 12.d
+            { question: 'En Compila25, el módulo "intermedio" muestra su salida mediante...', options: ['Una consola de texto', 'Un archivo XML', 'Una tabla PrimeFaces con pasos numerados', 'Un archivo ejecutable'], correct: 2 }, // 13.c
+            { question: '¿Cuál es una ventaja de los intérpretes frente a los compiladores?', options: ['Menor complejidad de análisis', 'Mejor optimización', 'Mayor velocidad de ejecución', 'Mayor portabilidad y facilidad de depuración'], correct: 3 }, // 14.d
+            { question: '¿Qué tipo de análisis realiza el parser de Compila25?', options: ['Optimiza las expresiones', 'Verifica los tipos de datos', 'Genera código ejecutable', 'Reconoce la estructura del lenguaje con base en una gramática'], correct: 3 }, // 15.d
+            { question: 'En el compilador Compila25, ¿qué clase representa el árbol de derivación sintáctico?', options: ['Token', 'TablaSimbolos', 'GeneradorIntermedio', 'NodoAST'], correct: 3 }, // 16.d
+            { question: '¿Cuál es el objetivo principal del análisis semántico?', options: ['Verificar la coherencia lógica y de tipos en las expresiones', 'Optimizar el código fuente', 'Eliminar errores de compilación', 'Ejecutar el programa'], correct: 0 }, // 17.a
+            { question: 'En Compila25, ¿qué componente procesa el texto antes del parser?', options: ['Lexer', 'SemanticoBean', 'GeneradorIntermedio', 'Verificador Tipos'], correct: 0 }, // 18.a
+            { question: '¿Qué clase controla la interacción con la interfaz de usuario JSF para la fase léxica?', options: ['IntermedioBean', 'TablaSimbolos', 'ParserBean', 'LexerBean'], correct: 3 }, // 19.d
+            { question: '¿Cuál es la principal relación entre la lógica formal y los compiladores?', options: ['Proporciona la base para la verificación de consistencia y semántica', 'Solo aplica al análisis léxico', 'Se usa para construir autómatas deterministas', 'Permite generar ejecutables más rápidos'], correct: 0 }, // 20.a
+            { question: '¿Cuál de los siguientes autómatas reconoce las gramáticas regulares?', options: ['Autómata de pila', 'Autómata finito', 'Autómata lineal', 'Máquina de Turing'], correct: 1 }, // 21.b
+            { question: 'En la tabla de símbolos, el identificador "x" se asocia principalmente con...', options: ['Su token inicial', 'Su número de línea', 'Su posición en el árbol', 'Su tipo de dato y ámbito'], correct: 3 }, // 22.d
+            { question: '¿Cuál es el propósito de la optimización de código intermedio?', options: ['Reducir el tamaño de la tabla de símbolos', 'Eliminar comentarios innecesarios', 'Simplificar las reglas gramaticales', 'Mejorar la eficiencia sin alterar el comportamiento del programa'], correct: 3 }, // 23.d
+            { question: '¿Qué estructura produce el analizador sintáctico (Parser)?', options: ['Una tabla de símbolos', 'Un árbol sintáctico abstracto (AST)', 'Un conjunto de tokens', 'Código intermedio'], correct: 1 }, // 24.b
+            { question: '¿Qué estructura de datos utiliza el análisis semántico para almacenar variables y tipos?', options: ['Árbol sintáctico', 'Código intermedio', 'Tabla de símbolos', 'Buffer de tokens'], correct: 2 }, // 25.c
+            { question: 'En el contexto de compiladores, una gramática libre de contexto se usa para...', options: ['Enlazar bibliotecas externas', 'Definir la estructura sintáctica del lenguaje', 'Optimizar el código fuente', 'Verificar los tipos de variables'], correct: 1 }, // 26.b
+            { question: '¿Qué lenguaje de programación se usa en el backend del compilador didáctico?', options: ['C++', 'Python', 'JavaScript', 'Java'], correct: 3 }, // 27.d
+            { question: '¿Qué salida produce el generador de código intermedio?', options: ['Tokens clasificados', 'Representaciones en código de tres direcciones', 'Árbol de derivación', 'Código máquina binario'], correct: 1 }, // 28.b
+            { question: '¿Qué técnica se utiliza para generar expresiones aritméticas intermedias?', options: ['Expresiones regulares', 'Autómatas no deterministas', 'Árboles BNF', 'Representación de tres direcciones'], correct: 3 }  // 29.d
+        ];
+
+        // --- 2. VARIABLES GLOBALES ---
+        let shuffledQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedOptionIndex = -1; // -1 significa que no se ha seleccionado nada
+        let userAnswers = []; // Almacena las respuestas del usuario
+
+        // --- 3. REFERENCIAS A ELEMENTOS DEL DOM ---
+        let quizContainer, resultsContainer, questionText, progressText, progressBar, optionsContainer, nextBtn, prevBtn, scoreText, restartBtn, reviewContainer;
+
+        // --- 4. FUNCIONES DEL CUESTIONARIO ---
+
+        /**
+         * Función para mezclar un array (Algoritmo Fisher-Yates)
+         * Cumple el requisito de que las preguntas se ordenen aleatoriamente.
+         */
+        function shuffleArray(array) {
+            let currentIndex = array.length, randomIndex;
+            // Mientras queden elementos por mezclar.
+            while (currentIndex !== 0) {
+                // Elige un elemento restante.
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                // Y cámbialo por el elemento actual.
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        /**
+         * Inicia o reinicia el cuestionario
+         */
+        function startQuiz() {
+            // --- INICIO DE CAMBIOS: Barajar preguntas y opciones ---
+            // 1. Copia profunda de las preguntas para no modificar el original
+            shuffledQuestions = quizData.map(q => ({
+                ...q,
+                options: [...q.options] // Asegura que el array de opciones sea una copia
+            }));
+            
+            // 2. Baraja el orden de las preguntas
+            shuffleArray(shuffledQuestions);
+
+            // 3. Baraja las opciones DE CADA pregunta y actualiza el índice correcto
+            shuffledQuestions.forEach(question => {
+                const correctAnswerText = question.options[question.correct];
+                shuffleArray(question.options); // Baraja las opciones
+                question.correct = question.options.indexOf(correctAnswerText); // Encuentra el nuevo índice de la respuesta correcta
+            });
+            // --- FIN DE CAMBIOS ---
+
+            // Resetea el estado
+            currentQuestionIndex = 0;
+            score = 0;
+            selectedOptionIndex = -1;
+            userAnswers = new Array(shuffledQuestions.length).fill(-1); // Array para guardar respuestas
+
+            // Mostrar contenedor del quiz y ocultar resultados
+            quizContainer.classList.remove('hidden');
+            resultsContainer.classList.add('hidden');
+
+            // Mostrar la primera pregunta
+            showQuestion();
+        }
+
+        /**
+         * Muestra la pregunta actual y sus opciones
+         */
+        function showQuestion() {
+            // Resetea la selección, cargando la respuesta guardada si existe
+            selectedOptionIndex = userAnswers[currentQuestionIndex];
+            
+            // Obtiene la pregunta actual
+            const question = shuffledQuestions[currentQuestionIndex];
+
+            // Actualiza los textos y la barra de progreso
+            progressText.innerText = `Pregunta ${currentQuestionIndex + 1} de ${shuffledQuestions.length}`;
+            questionText.innerText = question.question;
+            const progressPercentage = ((currentQuestionIndex + 1) / shuffledQuestions.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+
+            // Limpia las opciones anteriores
+            optionsContainer.innerHTML = '';
+
+            // Crea y añade los botones de opción
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerText = option;
+                button.dataset.index = index;
+                button.className = "w-full text-left p-4 rounded-lg border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-150 text-gray-800 font-medium";
+                
+                // Si esta opción fue la seleccionada anteriormente, márcala
+                if (index === selectedOptionIndex) {
+                    button.classList.add('option-selected', 'font-bold');
+                }
+
+                button.onclick = selectOption;
+                optionsContainer.appendChild(button);
+            });
+
+            // Habilita o deshabilita "Siguiente" basado en si ya se respondió
+            nextBtn.disabled = (selectedOptionIndex === -1);
+            
+            // Muestra u oculta el botón "Anterior"
+            prevBtn.style.visibility = (currentQuestionIndex === 0) ? 'hidden' : 'visible';
+
+            // Cambia el texto del botón "Siguiente" en la última pregunta
+            nextBtn.innerText = (currentQuestionIndex === shuffledQuestions.length - 1) ? 'Finalizar' : 'Siguiente';
+        }
+
+        /**
+         * Se llama cuando el usuario hace clic en una opción
+         */
+        function selectOption(event) {
+            const selectedButton = event.target;
+            selectedOptionIndex = parseInt(selectedButton.dataset.index);
+
+            // Guarda la respuesta del usuario
+            userAnswers[currentQuestionIndex] = selectedOptionIndex;
+
+            // Quita el estilo de selección de todos los botones
+            Array.from(optionsContainer.children).forEach(btn => {
+                btn.classList.remove('option-selected', 'font-bold');
+            });
+
+            // Añade el estilo de selección al botón clickeado
+            selectedButton.classList.add('option-selected', 'font-bold');
+
+            // Habilita el botón "Siguiente"
+            nextBtn.disabled = false;
+        }
+
+        /**
+         * Se llama al hacer clic en "Siguiente"
+         */
+        function nextQuestion() {
+            // Ya no se calcula el score aquí, se guarda la respuesta en selectOption
+
+            // Va a la siguiente pregunta
+            currentQuestionIndex++;
+
+            // Comprueba si quedan más preguntas
+            if (currentQuestionIndex < shuffledQuestions.length) {
+                showQuestion();
+            } else {
+                // Si no, muestra los resultados
+                showResults();
+            }
+        }
+
+        /**
+         * Nueva función para ir a la pregunta anterior
+         */
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                showQuestion();
+            }
+        }
+
+        /**
+         * Muestra la pantalla de resultados finales
+         */
+        function showResults() {
+            // Oculta el quiz y muestra los resultados
+            quizContainer.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+
+            // --- INICIO DE CAMBIOS: Cálculo de score y generación de revisión ---
+            score = 0;
+            reviewContainer.innerHTML = ''; // Limpia la revisión anterior
+
+            shuffledQuestions.forEach((question, index) => {
+                const userAnswerIndex = userAnswers[index];
+                const correctAnswerIndex = question.correct;
+                const isCorrect = (userAnswerIndex === correctAnswerIndex);
+
+                if (isCorrect) {
+                    score++;
+                }
+
+                // Obtiene los textos de las respuestas
+                const userAnswerText = (userAnswerIndex !== -1) ? question.options[userAnswerIndex] : "No respondida";
+                const correctAnswerText = question.options[correctAnswerIndex];
+
+                // Crea el HTML para la revisión de esta pregunta
+                const reviewHtml = `
+                <div class="mb-4 p-4 rounded-lg ${isCorrect ? 'bg-green-50 border-green-300' : 'bg-red-50 border-red-300'}" style="border: 1px solid;">
+                    <p class="font-bold text-gray-900">${index + 1}. ${question.question}</p>
+                    <p class="mt-2 text-sm ${isCorrect ? 'font-medium text-green-800' : 'font-medium text-red-800'}">
+                        Tu respuesta: ${userAnswerText}
+                    </p>
+                    ${!isCorrect ? `
+                    <p class="mt-1 text-sm font-medium text-green-800">
+                        Respuesta correcta: ${correctAnswerText}
+                    </p>
+                    ` : ''}
+                </div>
+                `;
+                reviewContainer.innerHTML += reviewHtml;
+            });
+            // --- FIN DE CAMBIOS ---
+
+            // Muestra la puntuación final
+            scoreText.innerText = `${score} / ${shuffledQuestions.length}`;
+        }
+
+        // --- 5. INICIALIZACIÓN ---
+        // Espera a que el DOM esté completamente cargado
+        document.addEventListener('DOMContentLoaded', () => {
+            // Asigna las referencias del DOM
+            quizContainer = document.getElementById('quiz-container');
+            resultsContainer = document.getElementById('results-container');
+            questionText = document.getElementById('question-text');
+            progressText = document.getElementById('progress-text');
+            progressBar = document.getElementById('progress-bar');
+            optionsContainer = document.getElementById('options-container');
+            nextBtn = document.getElementById('next-btn');
+            prevBtn = document.getElementById('prev-btn'); // Añadido
+            scoreText = document.getElementById('score-text');
+            restartBtn = document.getElementById('restart-btn');
+            reviewContainer = document.getElementById('review-container'); // Añadido
+
+            // Asigna los eventos a los botones principales
+            nextBtn.onclick = nextQuestion;
+            prevBtn.onclick = prevQuestion; // Añadido
+            restartBtn.onclick = startQuiz; // El botón de reiniciar llama a startQuiz
+
+            // Inicia el cuestionario por primera vez
+            startQuiz();
+        });
+
+    </script>
+</body>
+</html>
